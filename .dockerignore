@@ -1,0 +1,40 @@
+.git
+.venv
+.env
+.backups
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+node_modules
+.next
+remediator_out
+empty_repos
+apps
+content
+db
+semgrep_rules
+*.patch
+*.log
+
+# Phase 3B remediation knowledge cards
+!content
+!content/kb
+!content/kb/*.md
+
+# API prompts (shared content/)
+!content/prompts
+!content/prompts/*.md
+
+# API build context (keep apps/web and local venv excluded)
+!apps
+apps/*
+!apps/api
+apps/api/.venv
+apps/api/.env
+apps/api/.pytest_cache
+apps/api/**/__pycache__
+apps/api/**/*.pyc
+apps/api/**/*.pyo
+secrets/
+*.pem

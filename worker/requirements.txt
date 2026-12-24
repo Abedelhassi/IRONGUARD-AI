@@ -1,0 +1,6 @@
+psycopg[binary]
+httpx
+pydantic
+python-dotenv
+semgrep==1.190.0
+pyyaml

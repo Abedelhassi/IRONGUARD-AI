@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+psycopg[binary]
+httpx
+dnspython
+google-genai
+python-multipart
+PyJWT[crypto]

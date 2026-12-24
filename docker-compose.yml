@@ -1,0 +1,101 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ironguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-ironguard}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ironguard} -d ${POSTGRES_DB:-ironguard}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: .env
+    environment:
+      UPLOADED_REPOS_DIR: /data/uploaded_repos
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - scan_artifacts:/data/scans:ro
+      - ./secrets:/run/secrets:ro
+      - uploaded_repos:/data/uploaded_repos
+
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    env_file: .env
+    environment:
+      SEMGREP_RULES_DIR: /opt/semgrep-rules
+      ZAP_API_URL: ${ZAP_API_URL:-http://zap:8080}
+      UPLOADED_REPOS_DIR: /data/uploaded_repos
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    cpus: 2.0
+    mem_limit: 3g
+    volumes:
+      - scan_artifacts:/data/scans
+      - ${LOCAL_REPOS_DIR:-./empty_repos}:/repos:ro
+      - uploaded_repos:/data/uploaded_repos:ro
+      - ./semgrep_rules:/opt/semgrep-rules:ro
+      - nuclei_templates:/root/nuclei-templates
+
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    profiles: ["zap"]
+    environment:
+      ZAP_API_KEY: ${ZAP_API_KEY:-}
+    command:
+      - sh
+      - -c
+      - |
+        test -n "$ZAP_API_KEY" || { echo "ZAP_API_KEY must be set in .env"; exit 1; }
+        mkdir -p "${HOME:-/home/zap}/.ZAP" && printf '%s\n' '-Xmx1536m' > "${HOME:-/home/zap}/.ZAP/.ZAP_JVM.properties"
+        exec zap.sh -daemon -host 0.0.0.0 -port 8080           -config api.addrs.addr.name=.*           -config api.addrs.addr.regex=true           -config api.key="$ZAP_API_KEY"           -config connection.timeoutInSecs=20           -config spider.maxDuration=2           -config spider.maxDepth=5           -config spider.thread=4           -config ajaxSpider.maxDuration=3           -config ajaxSpider.numberOfBrowsers=1           -config ascan.maxScanDurationInMins=10           -config ascan.maxRuleDurationInMins=2           -config ascan.threadPerHost=2
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 1g
+    cpus: 4.0
+    mem_limit: 4g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -H \"X-ZAP-API-Key: $${ZAP_API_KEY}\" http://127.0.0.1:8080/JSON/core/view/version/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  scan_artifacts:
+  nuclei_templates:
+  uploaded_repos:
+  

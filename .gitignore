@@ -1,0 +1,86 @@
+# --- Secrets & Environment (NEVER COMMIT) ---
+.env
+.env.*
+!.env.example
+secrets/*
+!secrets/.gitkeep
+*.pem
+*.key
+*.p12
+*.pfx
+
+# --- Backups & Temp Files ---
+.backups/
+backups/
+*.bak
+*.bak.*
+*.bak_*
+*.bak*
+*.orig
+*.old
+*.swp
+*.swo
+*~
+*.tmp
+*.temp
+*.log
+
+# --- Tests, Demos & Scan Artifacts ---
+test/
+tests/
+__tests__/
+e2e/
+demo/
+demos/
+php_demo/
+*_test.py
+test_*.py
+*_test.ps1
+test_*.ps1
+smoke*.py
+smoke*.ps1
+*.test.js
+*.test.ts
+*.test.tsx
+*.spec.js
+*.spec.ts
+*.spec.tsx
+remediator_out/
+scan_out/
+scans_out/
+out_*/
+tmp_*/
+_tmp_*/
+*.patch
+*.jsonl
+
+# --- Local Mount Directories (downloaded rules stay local, never committed) ---
+empty_repos/*
+!empty_repos/.gitkeep
+semgrep_rules/*
+!semgrep_rules/.gitkeep
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+apps/web/out/
+tsconfig.tsbuildinfo
+.eslintcache
+npm-debug.log*
+yarn-error.log*
+
+# --- OS & IDE ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
